@@ -1,0 +1,37 @@
+name: macos-clonefile-races
+on: [push]
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: install python and pip
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: install dependencies
+        run: |
+          brew install cmocka
+          pip install nihtest
+
+      - name: reproduce races and run test suite
+        run: bash test-macos/run.sh
+
+      - name: results
+        if: always()
+        run: cat test-macos/results.txt || true
+
+      - name: upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-macos
+          path: test-macos/
