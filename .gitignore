@@ -1,0 +1,13 @@
+/.cache
+.DS_Store
+/build*
+*~
+*.tar.gz
+*.tar.xz
+/.clangd
+/compile_commands.json
+/cmake-build-debug
+/site
+__pycache__
+/.vs
+/out
