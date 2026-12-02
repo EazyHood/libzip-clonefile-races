@@ -1,0 +1,81 @@
+== trees (main: 32a4dc07... = d462413c; patched: 4cb8c79f... = c4861726)
+main    32a4dc071a7d9548c1384fe8a3e097776b04ee5d
+patched 4cb8c79f874c0afa02394c54728545777b8bfe07
+== system
+ProductName:		macOS
+ProductVersion:		26.7.2
+BuildVersion:		25G332
+arm64
+uid=501(runner) gid=20(staff) groups=20(staff),12(everyone),61(localaccounts),79(_appserverusr),80(admin),81(_appserveradm),264(_webdeveloper),33(_appstore),98(_lpadmin),100(_lpoperator),204(_developer),250(_analyticsusers),395(com.apple.access_ftp),398(com.apple.access_screensharing),399(com.apple.access_ssh),400(com.apple.access_remote_ae),701(com.apple.sharepoint.group.1)
+   File System Personality:   APFS
+== man 2 clonefile (ownership, history)
+     1.   ownership information is set as it would be if dst was created by
+	  openat(2) or mkdirat(2) or symlinkat(2) if the current user does not
+	  have privileges to change ownership. If the optional flag
+	  CLONE_NOOWNERCOPY is passed, the ownership information is the same
+	  as if the the current user does not have privileges to change
+	  ownership.
+
+     2.   setuid and setgid bits are turned off in the mode bits for regular
+--
+     CLONE_NOOWNERCOPY	    Don't copy ownership information from the source
+			    when run called with superuser privileges.	The
+			    symbolic link is itself cloned if src names a
+			    symbolic link.
+
+--
+HISTORY
+     The clonefile(), clonefileat() and fclonefileat() function calls appeared
+     in OS X version 10.12
+
+Darwin				 June 3, 2021				Darwin
+main: #define HAVE_CLONEFILE
+patched: #define HAVE_CLONEFILE
+== can the unprivileged user hard-link a root-owned 0600 file in its directory? yes
+== scenarios
+variant | scenario | runs as | result | victim.txt (root, 0600) | a.zip after zip_close | code path | secret in a.zip | entries
+main    | clone-replaced-symlink   | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 666 | a.zip: symlink root   mode 755, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+main    | clone-replaced-hardlink  | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 666 | a.zip: file    root   mode 666, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+main    | archive-replaced-symlink | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    root   mode 600, user can read: no  | clone | secret in a.zip: YES | entries: old.txt,new.txt
+main    | archive-replaced-twice   | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    root   mode 666, user can read: yes | clone | secret in a.zip: YES | entries: old.txt,new.txt
+main    | no-attack-root           | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 666, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+main    | no-attack-user           | user | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 666, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+main    | symlink-before-open      | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 666 | a.zip: symlink root   mode 755, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+        swapped-before-open a.zip.e95v5g.part inode=3098859 uid=0
+main    | hardlink-before-open     | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 666 | a.zip: file    root   mode 666, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+        swapped-before-open a.zip.rwstns.part inode=3098861 uid=0
+main    | dangling-symlink-planted | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: symlink root   mode 755, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+        planted.txt exists: runner 666 1214 bytes
+        planted a.zip.hwj151.part inode=3098894 uid=0
+main    | second-hard-link         | user | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 666, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+        other.zip: links 1, entries old.txt
+main    | unlinked-after-open      | user | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 644, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+main    | renamed-after-open       | user | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 644, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+        moved.zip: links 1, entries old.txt
+patched | clone-replaced-symlink   | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    root   mode 666, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+patched | clone-replaced-hardlink  | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    root   mode 666, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+patched | archive-replaced-symlink | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 600, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+patched | archive-replaced-twice   | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 666, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+patched | no-attack-root           | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 666, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+patched | no-attack-user           | user | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 666, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+patched | symlink-before-open      | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    root   mode 666, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+        swapped-before-open a.zip.7d3w4r.part inode=3098984 uid=0
+patched | hardlink-before-open     | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    root   mode 666, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+        swapped-before-open a.zip.bl02rn.part inode=3098987 uid=0
+patched | dangling-symlink-planted | root | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    root   mode 666, user can read: yes | copy  | secret in a.zip: no  | entries: old.txt,new.txt
+        planted a.zip.w3s18l.part inode=3099001 uid=0
+patched | second-hard-link         | user | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 666, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+        other.zip: links 1, entries old.txt
+patched | unlinked-after-open      | user | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 666, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+patched | renamed-after-open       | user | zip_close OK  | victim: ORIGINAL VICTIM CONTENT mode 600 | a.zip: file    runner mode 666, user can read: yes | clone | secret in a.zip: no  | entries: old.txt,new.txt
+        moved.zip: links 1, entries old.txt
+== full test suite of the proposed change (-DREQUIRE_ALL_TESTS=ON, as in libzip CI)
+100% tests passed out of 214
+== clone-fs tests
+        Start  34: clone-fs-add.test
+        Start  35: clone-fs-delete.test
+        Start  36: clone-fs-replace.test
+ 34/214 Test  #34: clone-fs-add.test ................................   Passed    0.08 sec
+ 35/214 Test  #35: clone-fs-delete.test .............................   Passed    0.08 sec
+ 36/214 Test  #36: clone-fs-replace.test ............................   Passed    0.08 sec
+DONE
